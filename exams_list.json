@@ -1,0 +1,42 @@
+[
+  {
+    "id": "topic1",
+    "title": "פיזיקה קלאסית ומבוא",
+    "file_path": "exams/topic_01_classical.json"
+  },
+  {
+    "id": "topic2a",
+    "title": "קרינת גוף שחור",
+    "file_path": "exams/topic_02a_blackbody.json"
+  },
+  {
+    "id": "topic2b",
+    "title": "אפקט פוטו-אלקטרי ודואליות",
+    "file_path": "exams/topic_02b_photoelectric.json"
+  },
+  {
+    "id": "topic3a",
+    "title": "מכניקת הקוונטים - חלק א'",
+    "file_path": "exams/topic_03a_qm.json"
+  },
+  {
+    "id": "topic3b",
+    "title": "מכניקת הקוונטים - חלק ב'",
+    "file_path": "exams/topic_03b_qm.json"
+  },
+  {
+    "id": "topic4a",
+    "title": "יחסות פרטית - חלק א'",
+    "file_path": "exams/topic_04a_special_rel.json"
+  },
+  {
+    "id": "topic4b",
+    "title": "יחסות פרטית - חלק ב'",
+    "file_path": "exams/topic_04b_special_rel.json"
+  },
+  {
+    "id": "topic5",
+    "title": "יחסות כללית וקוסמולוגיה",
+    "file_path": "exams/topic_05_general_rel.json"
+  }
+]
