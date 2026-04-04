@@ -67,6 +67,9 @@
         body {
             font-family: 'Heebo', Arial, sans-serif;
             background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 12% 35%, rgba(74, 108, 247, 0.07) 0%, transparent 55%),
+                radial-gradient(ellipse at 88% 65%, rgba(124, 58, 237, 0.06) 0%, transparent 50%);
             color: var(--text);
             display: flex;
             justify-content: center;
@@ -265,8 +268,8 @@
         .btn-random:hover { background-color: var(--purple-hover); }
         .btn-weak { background-color: var(--danger); }
         .btn-weak:hover { background-color: #dc2626; }
-        .btn-export { background-color: var(--secondary); }
-        .btn-export:hover { background-color: var(--secondary-hover); }
+        .btn-simulation { background: linear-gradient(135deg, #0891b2 0%, #0d9488 100%); }
+        .btn-simulation:hover { background: linear-gradient(135deg, #0e7490 0%, #0f766e 100%); box-shadow: 0 6px 20px rgba(8, 145, 178, 0.3); }
 
         .btn-reset {
             background-color: transparent;
@@ -697,6 +700,7 @@
 
     <div class="container">
         <div class="top-bar">
+            <button class="icon-btn" id="home-btn" onclick="goHome()" title="חזור לדף הבית">🏠</button>
             <button class="icon-btn" id="theme-btn" onclick="toggleTheme()" title="מצב כהה / בהיר">🌙</button>
             <button class="icon-btn" id="sound-btn" onclick="toggleSound()" title="אפקטי קול">🔇</button>
             <button class="icon-btn" id="fullscreen-btn" onclick="toggleFullscreen()" title="מסך מלא">⛶</button>
@@ -757,6 +761,7 @@
                 <button class="btn-large btn-primary" onclick="startSelectedExam()">התחל מבחן ✔</button>
                 <button class="btn-large btn-random" onclick="startRandomExam()">הגרל מבחן 🎲</button>
                 <button class="btn-large btn-weak" onclick="startWeakQuestionsMode()">שאלות חלשות 💪</button>
+                <button class="btn-large btn-simulation" onclick="startSimulation()">סימולציית מבחן 🎯</button>
             </div>
 
             <button class="btn-reset" onclick="clearData()">איפוס נתונים וציונים 🗑️</button>
@@ -862,7 +867,6 @@
             <div class="lobby-buttons">
                 <button class="btn-large btn-random" onclick="enterReviewMode()">תחקיר שגיאות 🔍</button>
                 <button class="btn-large btn-primary" onclick="location.reload()">חזור למסך הראשי 🏠</button>
-                <button class="btn-large btn-export" onclick="exportResults()">ייצוא CSV 📊</button>
             </div>
         </div>
 
@@ -941,6 +945,14 @@
                     osc.stop(ctx.currentTime + 0.05);
                 }
             } catch (e) { /* ignore audio errors */ }
+        }
+
+        // ===== Home =====
+        function goHome() {
+            if (currentExamData && !isReviewMode) {
+                if (!confirm('לצאת מהמבחן? ההתקדמות לא תישמר.')) return;
+            }
+            location.reload();
         }
 
         // ===== Theme =====
@@ -1116,6 +1128,76 @@
             const catalogEntry = examsCatalog.find(e => e.file_path === selector.value);
             weakQuestionsMode = true;
             loadSpecificExam(selector.value, catalogEntry);
+        }
+
+        async function startSimulation() {
+            try {
+                document.getElementById('lobby-screen').style.opacity = '0.5';
+                const response = await fetch('exams/all_questions.json');
+                if (!response.ok) throw new Error('שגיאה בטעינת קובץ הסימולציה');
+                const allQuestions = await response.json();
+
+                const shuffled = shuffleArray([...allQuestions]);
+                const selected = shuffled.slice(0, 20).sort((a, b) => {
+                    const numA = parseInt(a.id.replace(/\D/g, ''), 10);
+                    const numB = parseInt(b.id.replace(/\D/g, ''), 10);
+                    return numA - numB;
+                });
+
+                currentExamData = {
+                    exam_id: 'simulation',
+                    title: 'סימולציית מבחן',
+                    questions: selected
+                };
+
+                isWeakMode = false;
+                weakQuestionsMode = false;
+                isPracticeMode = false;
+                currentQuestionIndex = 0;
+                userAnswers = {};
+                isReviewMode = false;
+                flaggedQuestions = new Set();
+                reviewFilter = 'all';
+                currentStreak = 0;
+                maxStreak = 0;
+                questionTimes = {};
+                questionEnteredAt = Date.now();
+
+                const timerVal = parseInt(document.getElementById('timer-setting').value);
+                timeRemaining = timerVal;
+                clearInterval(timerInterval);
+
+                currentExamData.questions.forEach((q, i) => { q.originalIndex = i; });
+
+                currentExamData.questions.forEach(q => {
+                    q.shuffled_options = shuffleArray(
+                        q.options.map((text, idx) => ({ text, originalIndex: idx }))
+                    );
+                });
+
+                document.getElementById('lobby-screen').style.display = 'none';
+                document.getElementById('lobby-screen').style.opacity = '1';
+                document.getElementById('quiz-screen').style.display = 'block';
+
+                if (timeRemaining === 0) {
+                    document.getElementById('timer-wrapper').style.display = 'none';
+                } else {
+                    document.getElementById('timer-wrapper').style.display = 'block';
+                    document.getElementById('timer-wrapper').style.visibility = 'visible';
+                }
+
+                document.getElementById('streak-badge').style.display = 'none';
+
+                buildNavBar();
+                loadQuestion();
+
+                if (timeRemaining > 0) {
+                    startTimer();
+                }
+            } catch (err) {
+                alert('שגיאה בטעינת סימולציית המבחן.');
+                document.getElementById('lobby-screen').style.opacity = '1';
+            }
         }
 
         async function loadSpecificExam(filePath, catalogEntry) {
@@ -1881,42 +1963,6 @@
             const m = Math.floor(seconds / 60);
             const s = seconds % 60;
             return `${m}:${s < 10 ? '0' : ''}${s}`;
-        }
-
-        // ===== Export Results =====
-        function exportResults() {
-            if (!currentExamData) return;
-            const rows = [['שאלה', 'טקסט שאלה', 'תשובתך', 'תשובה נכונה', 'תוצאה', 'זמן (שניות)']];
-
-            currentExamData.questions.forEach((q, i) => {
-                const userAns = userAnswers[i];
-                const correct = q.correct_option_index;
-                const isCorrect = correct !== null && userAns === correct;
-                const result = userAns === undefined ? 'דולג' : (correct === null ? 'ללא מפתח' : (isCorrect ? 'נכון' : 'שגוי'));
-
-                const userLetter = userAns !== undefined
-                    ? (HEBREW_LABELS[q.shuffled_options.findIndex(o => o.originalIndex === userAns)] || '—')
-                    : '—';
-                const correctLetter = correct !== null
-                    ? (HEBREW_LABELS[q.shuffled_options.findIndex(o => o.originalIndex === correct)] || '—')
-                    : '—';
-
-                const time = Math.round(questionTimes[i] || 0);
-                const questionText = (q.question_text || '').replace(/<[^>]+>/g, '').substring(0, 100);
-                rows.push([i + 1, questionText, userLetter, correctLetter, result, time]);
-            });
-
-            const bom = '\uFEFF';
-            const csv = bom + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${currentExamData.exam_id}_results.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
         }
 
         // ===== Review Mode =====
