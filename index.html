@@ -695,6 +695,8 @@
             .time-summary { flex-direction: column; align-items: center; }
         }
     </style>
+    <!-- GoatCounter: anonymous usage stats, no cookies -->
+    <script data-goatcounter="https://physics-quiz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -1108,17 +1110,28 @@
             updateLobbySelector(query);
         }
 
+        // ===== Usage stats (GoatCounter events) =====
+        function track(name) {
+            try {
+                if (window.goatcounter && window.goatcounter.count) {
+                    window.goatcounter.count({ path: name, title: name, event: true });
+                }
+            } catch (e) { /* stats must never break the app */ }
+        }
+
         // ===== Load Exam =====
         function startSelectedExam() {
             const selector = document.getElementById('exam-selector');
             if (!selector.value) return;
             const catalogEntry = examsCatalog.find(e => e.file_path === selector.value);
+            track('start: ' + (catalogEntry ? catalogEntry.title : selector.value));
             loadSpecificExam(selector.value, catalogEntry);
         }
 
         function startRandomExam() {
             if (examsCatalog.length === 0) return;
             const randomExam = examsCatalog[Math.floor(Math.random() * examsCatalog.length)];
+            track('random: ' + randomExam.title);
             loadSpecificExam(randomExam.file_path, randomExam);
         }
 
@@ -1127,10 +1140,12 @@
             if (!selector.value) return;
             const catalogEntry = examsCatalog.find(e => e.file_path === selector.value);
             weakQuestionsMode = true;
+            track('weak: ' + (catalogEntry ? catalogEntry.title : selector.value));
             loadSpecificExam(selector.value, catalogEntry);
         }
 
         async function startSimulation() {
+            track('simulation');
             try {
                 document.getElementById('lobby-screen').style.opacity = '0.5';
                 const response = await fetch('exams/all_questions.json');
